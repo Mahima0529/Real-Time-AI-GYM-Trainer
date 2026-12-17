@@ -19,7 +19,7 @@ from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
 
 
-@st.cache_data(ttl=3600)
+
 def get_ice_servers():
     username = st.secrets.get("TURN_USERNAME", "")
     credential = st.secrets.get("TURN_CREDENTIAL", "")
