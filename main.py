@@ -21,31 +21,32 @@ from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
 @st.cache_data(ttl=3600)
 def get_ice_servers():
-    domain = st.secrets.get("METERED_DOMAIN", "").strip()
-    api_key = st.secrets.get("METERED_API_KEY", "").strip()
-
-    if not domain or not api_key:
-        st.error(f"Missing secret! domain='{domain}', api_key_set={bool(api_key)}")
-    else:
-        # Remove https:// or trailing / if accidentally included
-        domain = domain.replace("https://", "").replace("http://", "").rstrip("/")
-        try:
-            response = requests.get(
-                f"https://{domain}/api/v1/turn/credentials?apiKey={api_key}",
-                timeout=5,
-            )
-            if response.status_code == 200:
-                return response.json()
-            else:
-                st.error(f"Metered API error {response.status_code}: {response.text}")
-        except Exception as e:
-            st.error(f"Metered request failed: {e}")
-
-    # Fallback to STUN only
+    username = st.secrets.get("TURN_USERNAME", "")
+    credential = st.secrets.get("TURN_CREDENTIAL", "")
     return [
-        {"urls": ["stun:stun.cloudflare.com:3478"]},
-        {"urls": ["stun:stun.l.google.com:19302"]},
+        {"urls": "stun:stun.relay.metered.ca:80"},
+        {
+            "urls": "turn:global.relay.metered.ca:80",
+            "username": username,
+            "credential": credential,
+        },
+        {
+            "urls": "turn:global.relay.metered.ca:80?transport=tcp",
+            "username": username,
+            "credential": credential,
+        },
+        {
+            "urls": "turn:global.relay.metered.ca:443",
+            "username": username,
+            "credential": credential,
+        },
+        {
+            "urls": "turns:global.relay.metered.ca:443?transport=tcp",
+            "username": username,
+            "credential": credential,
+        },
     ]
+
 
   
 def main():
