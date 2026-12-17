@@ -219,6 +219,10 @@ def main():
             unsafe_allow_html=True,
         )
     else:
+         
+        ice_servers = get_ice_servers()                           # <<< ADD
+        st.write("ICE servers loaded:", len(ice_servers))         # <<< ADD
+        st.write(ice_servers)
         context = webrtc_streamer(
             key="exercise-analysis",
             mode=WebRtcMode.SENDRECV,
