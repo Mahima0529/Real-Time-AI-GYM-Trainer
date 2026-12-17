@@ -3,12 +3,11 @@ import streamlit as st
 from pathlib import Path
 
 if Path("/mount/src").exists():
-    DB_DIR = Path.home() / "ai_gym_coach_data"
+    DB_DIR = Path("/tmp/ai_gym_coach_data")
     DB_DIR.mkdir(parents=True, exist_ok=True)
     _DB_PATH = str(DB_DIR / "data.db")
 else:
     _DB_PATH = str(Path(__file__).parent.parent.parent / "data.db")
-
 
 @st.cache_resource
 def _get_connection() -> sqlite3.Connection:
