@@ -1,5 +1,5 @@
 import streamlit as st
-from services.persistence.excercise_repository import get_or_create_user
+from services.persistence.exercise_repository import get_or_create_user
 
 
 def render_login_wall():
