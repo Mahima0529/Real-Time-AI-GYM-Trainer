@@ -21,23 +21,32 @@ from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
 @st.cache_data(ttl=3600)
 def get_ice_servers():
-    try:
-        domain = st.secrets.get("METERED_DOMAIN", "")
-        api_key = st.secrets.get("METERED_API_KEY", "")
-        if domain and api_key:
+    domain = st.secrets.get("METERED_DOMAIN", "").strip()
+    api_key = st.secrets.get("METERED_API_KEY", "").strip()
+
+    if not domain or not api_key:
+        st.error(f"Missing secret! domain='{domain}', api_key_set={bool(api_key)}")
+    else:
+        # Remove https:// or trailing / if accidentally included
+        domain = domain.replace("https://", "").replace("http://", "").rstrip("/")
+        try:
             response = requests.get(
                 f"https://{domain}/api/v1/turn/credentials?apiKey={api_key}",
                 timeout=5,
             )
             if response.status_code == 200:
                 return response.json()
-    except Exception:
-        pass
-    # Fallback to STUN only if secrets are missing or request fails
+            else:
+                st.error(f"Metered API error {response.status_code}: {response.text}")
+        except Exception as e:
+            st.error(f"Metered request failed: {e}")
+
+    # Fallback to STUN only
     return [
         {"urls": ["stun:stun.cloudflare.com:3478"]},
         {"urls": ["stun:stun.l.google.com:19302"]},
     ]
+
   
 def main():
     st.set_page_config(
