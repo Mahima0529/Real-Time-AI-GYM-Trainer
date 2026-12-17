@@ -2,6 +2,7 @@ import streamlit as st
 import os
 import time
 import pandas as pd
+import requests
 from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
@@ -16,6 +17,27 @@ from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
 
+
+
+@st.cache_data(ttl=3600)
+def get_ice_servers():
+    try:
+        domain = st.secrets.get("METERED_DOMAIN", "")
+        api_key = st.secrets.get("METERED_API_KEY", "")
+        if domain and api_key:
+            response = requests.get(
+                f"https://{domain}/api/v1/turn/credentials?apiKey={api_key}",
+                timeout=5,
+            )
+            if response.status_code == 200:
+                return response.json()
+    except Exception:
+        pass
+    # Fallback to STUN only if secrets are missing or request fails
+    return [
+        {"urls": ["stun:stun.cloudflare.com:3478"]},
+        {"urls": ["stun:stun.l.google.com:19302"]},
+    ]
   
 def main():
     st.set_page_config(
