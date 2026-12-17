@@ -2,51 +2,19 @@ import streamlit as st
 import os
 import time
 import pandas as pd
-import requests
 from services.auth.login_wall import render_login_wall
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
 from services.ui.style_loader import load_css, inject_local_font, inject_webrtc_styles
-from services.persistence.excercise_repository import init_db
+from services.persistence.exercise_repository import init_db
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 from services.vision.exercise_video_processor import VideoProcessorClass
 from services.tracking.metrics import sync_metrics_update
-from services.persistence.excercise_repository import get_users_exercises
+from services.persistence.exercise_repository import get_users_exercises
 from groq import Groq
 from services.coaching.llm import LLMCoach
 from services.coaching.tts import TextToSpeech
 from services.coaching.voice_pipeline import VoicePipeline, autoplay_audio
-
-
-
-
-def get_ice_servers():
-    username = st.secrets.get("TURN_USERNAME", "")
-    credential = st.secrets.get("TURN_CREDENTIAL", "")
-    return [
-        {"urls": "stun:stun.relay.metered.ca:80"},
-        {
-            "urls": "turn:global.relay.metered.ca:80",
-            "username": username,
-            "credential": credential,
-        },
-        {
-            "urls": "turn:global.relay.metered.ca:80?transport=tcp",
-            "username": username,
-            "credential": credential,
-        },
-        {
-            "urls": "turn:global.relay.metered.ca:443",
-            "username": username,
-            "credential": credential,
-        },
-        {
-            "urls": "turns:global.relay.metered.ca:443?transport=tcp",
-            "username": username,
-            "credential": credential,
-        },
-    ]
-
 
   
 def main():
@@ -229,20 +197,11 @@ def main():
             unsafe_allow_html=True,
         )
     else:
-         
-        ice_servers = get_ice_servers()                           # <<< ADD
-        st.write("ICE servers loaded:", len(ice_servers))         # <<< ADD
-        st.write(ice_servers)
         context = webrtc_streamer(
             key="exercise-analysis",
             mode=WebRtcMode.SENDRECV,
             video_processor_factory=VideoProcessorClass,
-            rtc_configuration={
-    "iceServers": [
-        {"urls": ["stun:stun.cloudflare.com:3478"]},
-        {"urls": ["stun:stun.l.google.com:19302"]}
-    ]
-},
+            rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
             media_stream_constraints={
                 "video": True,
                 "audio": False
@@ -252,9 +211,9 @@ def main():
 
         sync_metrics_update(context)
 
-        # if context.state.playing:
-        #     time.sleep(0.25)
-        #     st.rerun()
+        if context.state.playing:
+            time.sleep(0.25)
+            st.rerun()
 
         inject_webrtc_styles()
 
